@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#075129">
+<title>English Day · Word Cup 2026</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Word Cup 2026">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- Scoreboard top bar -->
+  <div class="topbar">
+    <div class="badge">⚽</div>
+    <div class="tb-txt">
+      <h1>ENGLISH DAY · WORD CUP 2026</h1>
+      <div class="sub">TVET MARA Kemaman · Diploma Electrical (DEO)</div>
+    </div>
+    <div class="flags">🇫🇷🇪🇸🏴󠁧󠁢󠁥󠁮󠁧󠁿🇦🇷</div>
+  </div>
+
+  <!-- =================== HOME =================== -->
+  <section id="home" class="screen active">
+    <div class="hero stadium">
+      <div class="floods"><span></span><span></span><span></span></div>
+
+      <!-- decorative penalty scene -->
+      <div class="goal-scene hero-goal">
+        <div class="goal-frame"></div>
+        <div class="pk-keeper">🧤</div>
+        <div class="pen-spot"></div>
+        <div class="pk-ball">⚽</div>
+      </div>
+
+      <div class="tag">🏟️ WEDNESDAY ENGLISH DAY · KICK-OFF</div>
+      <h2>Penalty Shootout:<br>Vocabulary &amp; Spelling</h2>
+      <p>Step up to the spot! Read, learn your <b>squad of 12 words</b>, then <b>spell</b> and <b>match</b> to score penalties. No skipping — win the <b>Golden Boot</b>! 🏆</p>
+
+      <div class="team-pick">
+        <div class="tp-label">👕 CHOOSE YOUR TEAM</div>
+        <div class="tp-grid" id="teamGrid">
+          <button class="tp-btn" data-team="france"><img src="img/flags/france.svg" alt=""><span>France</span></button>
+          <button class="tp-btn" data-team="england"><img src="img/flags/england.svg" alt=""><span>England</span></button>
+          <button class="tp-btn" data-team="spain"><img src="img/flags/spain.svg" alt=""><span>Spain</span></button>
+          <button class="tp-btn" data-team="argentina"><img src="img/flags/argentina.svg" alt=""><span>Argentina</span></button>
+        </div>
+      </div>
+
+      <button class="start-btn" id="startBtn" data-go="reading">▶ KICK OFF</button>
+      <div class="lineup" id="lineup">
+        <span data-s="reading">1 · READ</span>
+        <span data-s="vocab">2 · SQUAD</span>
+        <span data-s="shootout">3 · SHOOT</span>
+        <span data-s="quiz">4 · MATCH</span>
+      </div>
+    </div>
+
+    <div class="install" id="installBar" style="display:none">
+      <span>📲 Install this app on your phone for offline use.</span>
+      <button id="installBtn">Install</button>
+    </div>
+
+    <footer>
+      Passage © 2026 Ralph S. Marston, Jr. — personal/educational use.<br>
+      Built for English Day · Wednesday.
+    </footer>
+  </section>
+
+  <!-- =================== READING =================== -->
+  <section id="reading" class="screen">
+    <div class="screen-head">
+      <button class="back" data-go="home">← Home</button>
+      <h2>📖 Stage 1 · Warm-Up Read</h2>
+    </div>
+    <div class="panel reading">
+      <h3 id="rTitle"></h3>
+      <div class="meta" id="rMeta"></div>
+      <div id="rBody"></div>
+      <button class="speak-btn" id="readAloud" style="margin-top:6px">🔊 Read aloud</button>
+      <button class="speak-btn small" id="readStop" style="margin-top:6px;background:#6b7280;display:none">⏹ Stop</button>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-go" id="readNext">I've read it — Next: Vocab Squad →</button>
+    </div>
+  </section>
+
+  <!-- =================== VOCAB =================== -->
+  <section id="vocab" class="screen">
+    <div class="screen-head">
+      <button class="back" data-go="home">← Home</button>
+      <h2>🃏 Stage 2 · Vocab Squad</h2>
+    </div>
+    <div class="deck-nav">
+      <span id="deckCount">Player 1 / 12</span>
+      <span>Tap card to flip</span>
+    </div>
+    <div class="card-scene">
+      <div class="flashcard" id="flashcard">
+        <div class="face front">
+          <div class="jersey" id="fJersey">PLAYER #1</div>
+          <div class="word" id="fWord"></div>
+          <div class="phon" id="fPhon"></div>
+          <div class="pos" id="fPos"></div>
+          <div class="hint">👆 tap to see meaning</div>
+        </div>
+        <div class="face back">
+          <div class="label">Maksud (BM)</div>
+          <div class="mean" id="fMean"></div>
+          <div class="ex" id="fEx"></div>
+          <button class="mini-speak" id="cardSpeak">🔊 Say it</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;justify-content:space-between">
+      <button class="navbtn" id="prevCard">‹ Prev</button>
+      <button class="navbtn" id="nextCard">Next ›</button>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="action-row">
+      <button class="btn btn-go" id="vocabNext" disabled>See all cards to continue (12 left)</button>
+    </div>
+  </section>
+
+  <!-- =================== SHOOTOUT =================== -->
+  <section id="shootout" class="screen">
+    <div class="screen-head">
+      <button class="back" data-go="home">← Home</button>
+      <h2>🥅 Stage 3 · Spelling Shootout</h2>
+    </div>
+    <div class="scoreboard">
+      <div class="sb"><div class="n" id="shGoals">0</div><div class="l">Goals</div></div>
+      <div class="sb"><div class="n" id="shRound">1</div><div class="l">Kick</div></div>
+      <div class="sb"><div class="n" id="shTotal">6</div><div class="l">Total</div></div>
+    </div>
+    <div class="goal-track" id="shTrack"></div>
+    <div class="goal-scene">
+      <div class="goal-frame"></div>
+      <div class="pk-keeper" id="shKeeper">🧤</div>
+      <div class="pen-spot"></div>
+      <div class="pk-ball" id="shBall">⚽</div>
+      <div class="pk-shout" id="shShout"></div>
+    </div>
+    <div class="pk-taker" id="shTaker"></div>
+    <div class="panel">
+      <div class="q-prompt">
+        <div class="cue">🎧 Listen and spell the word — then SHOOT!</div>
+        <div class="hint-scramble" id="shHint"></div>
+      </div>
+      <button class="speak-btn small" id="shPlay" style="display:block;margin:8px auto 0">🔊 Hear again</button>
+      <input class="spell-input" id="shInput" type="text" autocomplete="off" autocapitalize="off"
+             autocorrect="off" spellcheck="false" placeholder="type here…" enterkeyhint="go">
+      <div class="feedback" id="shFeedback"></div>
+      <div class="action-row">
+        <button class="btn btn-go" id="shSubmit">Shoot! ⚽</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== QUIZ =================== -->
+  <section id="quiz" class="screen">
+    <div class="screen-head">
+      <button class="back" data-go="home">← Home</button>
+      <h2>🧠 Stage 4 · Meaning Match</h2>
+    </div>
+    <div class="scoreboard">
+      <div class="sb"><div class="n" id="qzGoals">0</div><div class="l">Goals</div></div>
+      <div class="sb"><div class="n" id="qzRound">1</div><div class="l">Kick</div></div>
+      <div class="sb"><div class="n" id="qzTotal">6</div><div class="l">Total</div></div>
+    </div>
+    <div class="goal-track" id="qzTrack"></div>
+    <div class="goal-scene">
+      <div class="goal-frame"></div>
+      <div class="pk-keeper" id="qzKeeper">🧤</div>
+      <div class="pen-spot"></div>
+      <div class="pk-ball" id="qzBall">⚽</div>
+      <div class="pk-shout" id="qzShout"></div>
+    </div>
+    <div class="pk-taker" id="qzTaker"></div>
+    <div class="panel">
+      <div class="q-prompt">
+        <div class="cue">Aim your shot — what is the meaning of…</div>
+        <div class="big" id="qzWord"></div>
+        <button class="speak-btn small" id="qzPlay" style="margin:8px auto 0">🔊 Hear it</button>
+      </div>
+      <div class="opts" id="qzOpts"></div>
+      <div class="feedback" id="qzFeedback"></div>
+    </div>
+  </section>
+
+  <!-- =================== RESULT =================== -->
+  <section id="result" class="screen">
+    <div class="panel result">
+      <div class="emoji" id="resEmoji">🏆</div>
+      <h3 id="resTitle">Full Time!</h3>
+      <div class="stars" id="resStars"></div>
+      <div class="breakdown" id="resBreak"></div>
+      <p id="resMsg"></p>
+      <div class="action-row">
+        <button class="btn btn-ghost" data-go="home">🏠 Home</button>
+        <button class="btn btn-go" id="resAgain">Play again 🔄</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
