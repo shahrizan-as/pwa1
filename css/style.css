@@ -111,6 +111,23 @@ body::before{
 .lineup span.done{background:rgba(22,163,74,.65)}
 
 
+/* ---------- Knockout tie bar ---------- */
+.tiebar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;
+  background:linear-gradient(135deg,var(--pitch-deep),#0a6b34);color:#fff;
+  border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow)
+}
+.tteam{flex:1;display:flex;align-items:center;gap:8px;font-weight:800;font-size:.92rem;min-width:0}
+.tteam.right{justify-content:flex-end;text-align:right}
+.tteam .fl-img{width:30px;height:20px}
+.tscore{flex:0 0 auto;font-weight:900;font-size:1.5rem;color:var(--gold);letter-spacing:1px}
+.tscore .dash{margin:0 6px;color:#fff}
+
+/* round-result / champion score line */
+.matchscore{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:1.2rem;color:var(--pitch-dark);margin:10px 0 4px}
+.matchscore .fl-img{width:30px;height:20px}
+.matchscore .dash{color:#9ca3af;font-weight:900}
+
 /* ---------- Penalty taker banner ---------- */
 .pk-taker{
   text-align:center;color:#fff;font-size:.9rem;margin:12px 2px 0;

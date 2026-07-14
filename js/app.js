@@ -7,13 +7,9 @@
 const $  = (id) => document.getElementById(id);
 const shuffle = (a) => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 
-// Penalty games use this many kicks each (kept short for a 15-min class slot)
-const ROUNDS = 6;
-
 /* ---------- Progress / gate ---------- */
-const ORDER = ['reading', 'vocab', 'shootout', 'quiz'];
-const done = { reading: false, vocab: false, shootout: false, quiz: false };
-let scoreShoot = 0, scoreQuiz = 0;
+const ORDER = ['reading', 'vocab', 'match'];
+const done = { reading: false, vocab: false, match: false };
 
 // which stages are unlocked right now
 function unlocked(stage) {
@@ -23,12 +19,12 @@ function unlocked(stage) {
 }
 function resetAll() {
   ORDER.forEach(s => done[s] = false);
-  scoreShoot = scoreQuiz = 0;
+  tournamentActive = false;
   paintHome();
 }
 
 /* ---------- Navigation (gated) ---------- */
-const SCREENS = ['home', 'reading', 'vocab', 'shootout', 'quiz', 'result'];
+const SCREENS = ['home', 'reading', 'vocab', 'match', 'roundend', 'result'];
 function go(id, fromHash) {
   if (!SCREENS.includes(id)) id = 'home';
   // gate: block jumping into a locked stage
@@ -39,13 +35,12 @@ function go(id, fromHash) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   $(id).classList.add('active');
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (id === 'home')     paintHome();
+  if (id === 'home')     { tournamentActive = false; paintHome(); }
   if (id === 'reading')  buildReading();
   if (id === 'vocab')    startVocab();
-  if (id === 'shootout') startShootout();
-  if (id === 'quiz')     startQuiz();
+  if (id === 'match' && !tournamentActive) startTournament();
   stopSpeak();
-  if (!fromHash && id !== 'result') {
+  if (!fromHash && id !== 'result' && id !== 'roundend') {
     if (location.hash !== '#' + id) location.hash = id === 'home' ? ' ' : id;
   }
 }
@@ -250,151 +245,178 @@ $('flashcard').onclick = () => {
 $('cardSpeak').onclick = (e) => { e.stopPropagation(); say(WORDS[vIdx].word, 0.8); };
 $('nextCard').onclick = () => { vIdx = (vIdx + 1) % WORDS.length; renderCard(); };
 $('prevCard').onclick = () => { vIdx = (vIdx - 1 + WORDS.length) % WORDS.length; renderCard(); };
-$('vocabNext').onclick = () => { if (seen.size === WORDS.length) { done.vocab = true; go('shootout'); } };
+$('vocabNext').onclick = () => { if (seen.size === WORDS.length) { done.vocab = true; go('match'); } };
 
 /* =========================================================
-   3 · SPELLING SHOOTOUT
+   KNOCKOUT TOURNAMENT  —  Quarter-Final → Semi-Final → Final
+   Each round is a penalty shootout that mixes spelling & meaning.
+   The student's chosen team must beat 3 rivals to lift the cup.
    ========================================================= */
-let shList = [], shPos = 0, shGoals = 0, shLocked = false;
-function startShootout() {
-  shList = shuffle([...WORDS]).slice(0, ROUNDS); shPos = 0; shGoals = 0; shLocked = false;
-  $('shTotal').textContent = shList.length;
-  renderTrack('shTrack', shList.length, shGoals);
-  loadShoot();
-}
+const TOURN = [
+  { key: 'quarter', name: 'Quarter-Final', emoji: '⚽', kicks: 4 },
+  { key: 'semi',    name: 'Semi-Final',    emoji: '🔥', kicks: 4 },
+  { key: 'final',   name: 'Final',         emoji: '🏆', kicks: 4 }
+];
+let tournamentActive = false;
+let tRounds = [];        // [[kick,...], [kick,...], [kick,...]]
+let opps = [];          // opponent team for each round
+let roundIdx = 0, kickPos = 0, roundGoals = 0, totalGoals = 0, mLocked = false;
+
 function renderTrack(id, total, hits) {
   $(id).innerHTML = Array.from({ length: total },
     (_, i) => `<span class="${i < hits ? 'hit' : ''}">⚽</span>`).join('');
 }
-function loadShoot() {
-  shLocked = false;
-  const w = shList[shPos];
-  $('shGoals').textContent = shGoals;
-  $('shRound').textContent = shPos + 1;
-  $('shHint').textContent = '_ '.repeat(w.word.length).trim();
-  $('shInput').value = '';
-  $('shInput').className = 'spell-input';
-  $('shFeedback').textContent = '';
-  $('shFeedback').className = 'feedback';
-  const c = team();
-  $('shTaker').innerHTML = `<img class="fl-img" src="${c.img}" alt=""> <b>${c.name}</b> steps up to the spot!`;
-  resetPenalty('sh');
-  setTimeout(() => { say(w.word, 0.8); $('shInput').focus(); }, 250);
-}
-$('shPlay').onclick = () => say(shList[shPos].word, 0.75);
-function submitShoot() {
-  if (shLocked) return;
-  const w = shList[shPos];
-  const val = $('shInput').value.trim().toLowerCase();
-  shLocked = true;
-  const scored = val === w.word.toLowerCase();
-  playPenalty('sh', scored);
-  if (scored) {
-    shGoals++;
-    $('shInput').classList.add('ok');
-    $('shFeedback').textContent = '⚽ GOAL! Perfect spelling!';
-    $('shFeedback').className = 'feedback good';
-    playSfx(SFX.goal); burst();
-  } else {
-    $('shInput').classList.add('bad');
-    $('shFeedback').innerHTML = `🧤 Saved! Correct: <b>${w.word}</b>`;
-    $('shFeedback').className = 'feedback miss';
-    spellOut(w.word);
-  }
-  renderTrack('shTrack', shList.length, shGoals);
-  $('shGoals').textContent = shGoals;
-  setTimeout(() => {
-    shPos++;
-    if (shPos >= shList.length) {
-      scoreShoot = shGoals; done.shootout = true;
-      toast('✅ Spelling done! Next: Meaning Match');
-      setTimeout(() => go('quiz'), 900);
-    } else loadShoot();
-  }, 1600);
-}
-$('shSubmit').onclick = submitShoot;
-$('shInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitShoot(); });
 
-/* =========================================================
-   4 · MEANING MATCH (quiz)
-   ========================================================= */
-let qzList = [], qzPos = 0, qzGoals = 0, qzLocked = false;
-function startQuiz() {
-  qzList = shuffle([...WORDS]).slice(0, ROUNDS); qzPos = 0; qzGoals = 0; qzLocked = false;
-  $('qzTotal').textContent = qzList.length;
-  renderTrack('qzTrack', qzList.length, qzGoals);
-  loadQuiz();
-}
-function loadQuiz() {
-  qzLocked = false;
-  const w = qzList[qzPos];
-  $('qzGoals').textContent = qzGoals;
-  $('qzRound').textContent = qzPos + 1;
-  $('qzWord').textContent = w.word;
-  $('qzFeedback').textContent = '';
-  $('qzFeedback').className = 'feedback';
-  const c = team();
-  $('qzTaker').innerHTML = `<img class="fl-img" src="${c.img}" alt=""> <b>${c.name}</b> takes the shot!`;
-  resetPenalty('qz');
-  const wrong = shuffle(WORDS.filter(x => x.word !== w.word)).slice(0, 3);
-  const opts = shuffle([w, ...wrong]);
-  $('qzOpts').innerHTML = opts.map(o =>
-    `<button class="opt" data-correct="${o.word === w.word}">${o.meaning}</button>`).join('');
-  $('qzOpts').querySelectorAll('.opt').forEach(b => b.onclick = () => answerQuiz(b));
-  setTimeout(() => say(w.word, 0.85), 150);
-}
-$('qzPlay').onclick = () => say(qzList[qzPos].word, 0.8);
-function answerQuiz(btn) {
-  if (qzLocked) return;
-  qzLocked = true;
-  const correct = btn.dataset.correct === 'true';
-  playPenalty('qz', correct);
-  $('qzOpts').querySelectorAll('.opt').forEach(b => {
-    b.disabled = true;
-    if (b.dataset.correct === 'true') b.classList.add('correct');
+function startTournament() {
+  tournamentActive = true;
+  const words = shuffle([...WORDS]);                 // 12 words, one per kick
+  tRounds = []; let wi = 0;
+  TOURN.forEach(r => {
+    const kicks = [];
+    for (let i = 0; i < r.kicks; i++) {
+      kicks.push({ w: words[wi % words.length], type: i % 2 === 0 ? 'spell' : 'meaning' });
+      wi++;
+    }
+    tRounds.push(kicks);
   });
-  if (correct) {
-    qzGoals++;
-    btn.classList.add('correct');
-    $('qzFeedback').textContent = '⚽ GOAL! Betul!';
-    $('qzFeedback').className = 'feedback good';
-    playSfx(SFX.goal); burst();
-  } else {
-    btn.classList.add('wrong');
-    $('qzFeedback').textContent = '🧤 Saved! See the highlighted answer.';
-    $('qzFeedback').className = 'feedback miss';
-  }
-  renderTrack('qzTrack', qzList.length, qzGoals);
-  $('qzGoals').textContent = qzGoals;
-  setTimeout(() => {
-    qzPos++;
-    if (qzPos >= qzList.length) { scoreQuiz = qzGoals; done.quiz = true; showFinal(); }
-    else loadQuiz();
-  }, 1500);
+  opps = shuffle(SEMIS.filter(s => s.key !== team().key)).slice(0, TOURN.length);
+  roundIdx = 0; totalGoals = 0;
+  startRound();
 }
 
+function startRound() {
+  roundGoals = 0; kickPos = 0;
+  const r = TOURN[roundIdx], opp = opps[roundIdx], me = team();
+  $('mTitle').textContent = `${r.emoji} ${r.name}`;
+  $('mMyFlag').src = me.img; $('mMyName').textContent = me.name;
+  $('mOppFlag').src = opp.img; $('mOppName').textContent = opp.name;
+  $('mMyScore').textContent = '0'; $('mOppScore').textContent = '0';
+  renderTrack('mTrack', r.kicks, 0);
+  toast(`${r.emoji} ${r.name}: ${me.name} vs ${opp.name}`);
+  loadKick();
+}
+
+function loadKick() {
+  mLocked = false;
+  const kick = tRounds[roundIdx][kickPos];
+  const me = team();
+  $('mTaker').innerHTML = `<img class="fl-img" src="${me.img}" alt=""> <b>${me.name}</b> · kick ${kickPos + 1} of ${TOURN[roundIdx].kicks}`;
+  $('mFeedback').textContent = ''; $('mFeedback').className = 'feedback';
+  resetPenalty('m');
+  if (kick.type === 'spell') {
+    $('mSpell').style.display = 'block';
+    $('mMeaning').style.display = 'none';
+    $('mSpellAction').style.display = 'flex';
+    $('mHint').textContent = '_ '.repeat(kick.w.word.length).trim();
+    $('mInput').value = ''; $('mInput').className = 'spell-input';
+    setTimeout(() => { say(kick.w.word, 0.8); $('mInput').focus(); }, 250);
+  } else {
+    $('mSpell').style.display = 'none';
+    $('mMeaning').style.display = 'block';
+    $('mSpellAction').style.display = 'none';
+    $('mWord').textContent = kick.w.word;
+    const wrong = shuffle(WORDS.filter(x => x.word !== kick.w.word)).slice(0, 3);
+    const opts = shuffle([kick.w, ...wrong]);
+    $('mOpts').innerHTML = opts.map(o =>
+      `<button class="opt" data-correct="${o.word === kick.w.word}">${o.meaning}</button>`).join('');
+    $('mOpts').querySelectorAll('.opt').forEach(b => b.onclick = () => resolveKick(b.dataset.correct === 'true', b));
+    setTimeout(() => say(kick.w.word, 0.85), 150);
+  }
+}
+
+function currentWord() { return tRounds[roundIdx][kickPos].w; }
+$('mPlay').onclick  = () => say(currentWord().word, 0.75);
+$('mPlay2').onclick = () => say(currentWord().word, 0.8);
+
+function submitSpell() {
+  if (mLocked) return;
+  const kick = tRounds[roundIdx][kickPos];
+  const scored = $('mInput').value.trim().toLowerCase() === kick.w.word.toLowerCase();
+  $('mInput').classList.add(scored ? 'ok' : 'bad');
+  if (!scored) spellOut(kick.w.word);
+  resolveKick(scored, null);
+}
+$('mSubmit').onclick = submitSpell;
+$('mInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitSpell(); });
+
+function resolveKick(scored, btn) {
+  if (mLocked) return;
+  mLocked = true;
+  const kick = tRounds[roundIdx][kickPos];
+  playPenalty('m', scored);
+  if (btn) {   // meaning mode: reveal answers
+    $('mOpts').querySelectorAll('.opt').forEach(b => {
+      b.disabled = true;
+      if (b.dataset.correct === 'true') b.classList.add('correct');
+    });
+    if (!scored) btn.classList.add('wrong');
+  }
+  if (scored) {
+    roundGoals++; totalGoals++;
+    $('mFeedback').textContent = '⚽ GOAL! Betul!';
+    $('mFeedback').className = 'feedback good';
+    playSfx(SFX.goal); burst();
+  } else {
+    $('mFeedback').innerHTML = kick.type === 'spell'
+      ? `🧤 Saved! Correct: <b>${kick.w.word}</b>`
+      : '🧤 Saved! See the highlighted answer.';
+    $('mFeedback').className = 'feedback miss';
+  }
+  $('mMyScore').textContent = roundGoals;
+  renderTrack('mTrack', TOURN[roundIdx].kicks, roundGoals);
+  setTimeout(() => {
+    kickPos++;
+    if (kickPos >= TOURN[roundIdx].kicks) endRound();
+    else loadKick();
+  }, kick.type === 'spell' ? 1600 : 1400);
+}
+
+function endRound() {
+  const me = team(), opp = opps[roundIdx];
+  const oppG = roundGoals === 0 ? 0 : roundGoals - 1;   // student always edges through
+  $('mOppScore').textContent = oppG;
+  const isFinal = roundIdx === TOURN.length - 1;
+  if (isFinal) { done.match = true; showChampion(oppG); return; }
+
+  const next = TOURN[roundIdx + 1];
+  $('reEmoji').textContent = '✅';
+  $('reTitle').textContent = `Through to the ${next.name}!`;
+  $('reScore').innerHTML =
+    `<img class="fl-img" src="${me.img}" alt=""> <b>${me.name} ${roundGoals}</b>` +
+    ` <span class="dash">–</span> ` +
+    `<b>${oppG} ${opp.name}</b> <img class="fl-img" src="${opp.img}" alt="">`;
+  $('reMsg').textContent = `Next up: ${me.name} vs ${opps[roundIdx + 1].name}. Keep scoring!`;
+  $('reNext').textContent = `Play the ${next.name} →`;
+  go('roundend');
+  playSfx(SFX.goal);
+  say(`${me.name} win ${roundGoals} to ${oppG}! Through to the ${next.name}!`, 0.95);
+}
+$('reNext').onclick = () => { roundIdx++; go('match'); startRound(); };
+
 /* =========================================================
-   FINAL WHISTLE — overall score across all stages
+   CHAMPIONS — lift the World Cup
    ========================================================= */
-function showFinal() {
-  const total = ROUNDS * 2;                     // spelling + meaning
-  const goals = scoreShoot + scoreQuiz;
-  const pct = goals / total;
-  const band = [...FULLTIME].reverse().find(b => pct >= b.min) || FULLTIME[0];
+function showChampion(oppG) {
+  tournamentActive = false;
+  const me = team();
+  const total = TOURN.reduce((s, r) => s + r.kicks, 0);   // 12
+  const pct = totalGoals / total;
   const stars = pct >= 0.8 ? '★★★' : pct >= 0.5 ? '★★☆' : pct > 0 ? '★☆☆' : '☆☆☆';
-  $('resEmoji').textContent = band.emoji;
-  $('resTitle').textContent = band.title;
+  $('resEmoji').textContent = '🏆';
+  $('resTitle').textContent = `${me.name} are World Champions!`;
   $('resStars').textContent = stars;
-  const t = team();
   $('resBreak').innerHTML =
-    `<div class="brow team-row"><span><img class="fl-img" src="${t.img}" alt=""> Playing for ${t.name}</span><b></b></div>` +
-    `<div class="brow"><span>🥅 Spelling Shootout</span><b>${scoreShoot} / ${ROUNDS}</b></div>` +
-    `<div class="brow"><span>🧠 Meaning Match</span><b>${scoreQuiz} / ${ROUNDS}</b></div>` +
-    `<div class="brow total"><span>🏆 FULL-TIME SCORE</span><b>${goals} / ${total}</b></div>`;
-  $('resMsg').textContent = band.msg;
+    `<div class="brow team-row"><span><img class="fl-img" src="${me.img}" alt=""> Champions: ${me.name}</span><b>🏆</b></div>` +
+    `<div class="brow"><span>${TOURN[0].emoji} Quarter-Final</span><b>WON</b></div>` +
+    `<div class="brow"><span>${TOURN[1].emoji} Semi-Final</span><b>WON</b></div>` +
+    `<div class="brow"><span>${TOURN[2].emoji} Final</span><b>WON</b></div>` +
+    `<div class="brow total"><span>⚽ TOTAL GOALS</span><b>${totalGoals} / ${total}</b></div>`;
+  $('resMsg').textContent = pct >= 0.8
+    ? 'Flawless run — a true Word Cup legend! 🌟'
+    : 'Champions of the world! Play again to beat your goals.';
   go('result');
-  if (pct >= 0.5) { partyConfetti(); playSfx(SFX.start); }
-  setTimeout(() => say('Full time! You scored ' + goals + ' out of ' + total, 0.95), 700);
+  partyConfetti(); playSfx(SFX.start);
+  setTimeout(() => say(`Champions! ${me.name} lift the World Cup with ${totalGoals} goals!`, 0.95), 700);
 }
 $('resAgain').onclick = () => { resetAll(); go('reading'); };
 

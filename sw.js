@@ -1,5 +1,5 @@
 /* Service Worker — offline cache for English Day · Word Cup 2026 */
-const CACHE = 'wordcup2026-v8';
+const CACHE = 'wordcup2026-v9';
 const ASSETS = [
   './',
   './index.html',

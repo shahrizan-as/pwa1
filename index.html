@@ -41,7 +41,7 @@
 
       <div class="tag">🏟️ WEDNESDAY ENGLISH DAY · KICK-OFF</div>
       <h2>Penalty Shootout:<br>Vocabulary &amp; Spelling</h2>
-      <p>Step up to the spot! Read, learn your <b>squad of 12 words</b>, then <b>spell</b> and <b>match</b> to score penalties. No skipping — win the <b>Golden Boot</b>! 🏆</p>
+      <p>Read, learn your <b>squad of 12 words</b>, then fight through the <b>Quarter-Final → Semi-Final → Final</b> penalty shootouts. Beat 3 rivals to <b>lift the World Cup</b>! 🏆</p>
 
       <div class="team-pick">
         <div class="tp-label">👕 CHOOSE YOUR TEAM</div>
@@ -55,10 +55,11 @@
 
       <button class="start-btn" id="startBtn" data-go="reading">▶ KICK OFF</button>
       <div class="lineup" id="lineup">
-        <span data-s="reading">1 · READ</span>
-        <span data-s="vocab">2 · SQUAD</span>
-        <span data-s="shootout">3 · SHOOT</span>
-        <span data-s="quiz">4 · MATCH</span>
+        <span data-s="reading">READ</span>
+        <span data-s="vocab">SQUAD</span>
+        <span data-s="match">⚽ QUARTER</span>
+        <span>🔥 SEMI</span>
+        <span>🏆 FINAL</span>
       </div>
     </div>
 
@@ -128,69 +129,63 @@
     </div>
   </section>
 
-  <!-- =================== SHOOTOUT =================== -->
-  <section id="shootout" class="screen">
+  <!-- =================== MATCH (knockout round) =================== -->
+  <section id="match" class="screen">
     <div class="screen-head">
       <button class="back" data-go="home">← Home</button>
-      <h2>🥅 Stage 3 · Spelling Shootout</h2>
+      <h2 id="mTitle">⚽ Quarter-Final</h2>
     </div>
-    <div class="scoreboard">
-      <div class="sb"><div class="n" id="shGoals">0</div><div class="l">Goals</div></div>
-      <div class="sb"><div class="n" id="shRound">1</div><div class="l">Kick</div></div>
-      <div class="sb"><div class="n" id="shTotal">6</div><div class="l">Total</div></div>
+    <div class="tiebar">
+      <div class="tteam"><img class="fl-img" id="mMyFlag" alt=""> <span id="mMyName">You</span></div>
+      <div class="tscore"><span id="mMyScore">0</span><span class="dash">–</span><span id="mOppScore">0</span></div>
+      <div class="tteam right"><span id="mOppName">Rival</span> <img class="fl-img" id="mOppFlag" alt=""></div>
     </div>
-    <div class="goal-track" id="shTrack"></div>
+    <div class="goal-track" id="mTrack"></div>
     <div class="goal-scene">
       <div class="goal-frame"></div>
-      <div class="pk-keeper" id="shKeeper">🧤</div>
+      <div class="pk-keeper" id="mKeeper">🧤</div>
       <div class="pen-spot"></div>
-      <div class="pk-ball" id="shBall">⚽</div>
-      <div class="pk-shout" id="shShout"></div>
+      <div class="pk-ball" id="mBall">⚽</div>
+      <div class="pk-shout" id="mShout"></div>
     </div>
-    <div class="pk-taker" id="shTaker"></div>
+    <div class="pk-taker" id="mTaker"></div>
     <div class="panel">
-      <div class="q-prompt">
-        <div class="cue">🎧 Listen and spell the word — then SHOOT!</div>
-        <div class="hint-scramble" id="shHint"></div>
+      <!-- spelling kick -->
+      <div id="mSpell">
+        <div class="q-prompt">
+          <div class="cue">🎧 Listen and spell the word — then SHOOT!</div>
+          <div class="hint-scramble" id="mHint"></div>
+        </div>
+        <button class="speak-btn small" id="mPlay" style="display:block;margin:8px auto 0">🔊 Hear again</button>
+        <input class="spell-input" id="mInput" type="text" autocomplete="off" autocapitalize="off"
+               autocorrect="off" spellcheck="false" placeholder="type here…" enterkeyhint="go">
       </div>
-      <button class="speak-btn small" id="shPlay" style="display:block;margin:8px auto 0">🔊 Hear again</button>
-      <input class="spell-input" id="shInput" type="text" autocomplete="off" autocapitalize="off"
-             autocorrect="off" spellcheck="false" placeholder="type here…" enterkeyhint="go">
-      <div class="feedback" id="shFeedback"></div>
-      <div class="action-row">
-        <button class="btn btn-go" id="shSubmit">Shoot! ⚽</button>
+      <!-- meaning kick -->
+      <div id="mMeaning" style="display:none">
+        <div class="q-prompt">
+          <div class="cue">Aim your shot — what is the meaning of…</div>
+          <div class="big" id="mWord"></div>
+          <button class="speak-btn small" id="mPlay2" style="margin:8px auto 0">🔊 Hear it</button>
+        </div>
+        <div class="opts" id="mOpts"></div>
+      </div>
+      <div class="feedback" id="mFeedback"></div>
+      <div class="action-row" id="mSpellAction">
+        <button class="btn btn-go" id="mSubmit">Shoot! ⚽</button>
       </div>
     </div>
   </section>
 
-  <!-- =================== QUIZ =================== -->
-  <section id="quiz" class="screen">
-    <div class="screen-head">
-      <button class="back" data-go="home">← Home</button>
-      <h2>🧠 Stage 4 · Meaning Match</h2>
-    </div>
-    <div class="scoreboard">
-      <div class="sb"><div class="n" id="qzGoals">0</div><div class="l">Goals</div></div>
-      <div class="sb"><div class="n" id="qzRound">1</div><div class="l">Kick</div></div>
-      <div class="sb"><div class="n" id="qzTotal">6</div><div class="l">Total</div></div>
-    </div>
-    <div class="goal-track" id="qzTrack"></div>
-    <div class="goal-scene">
-      <div class="goal-frame"></div>
-      <div class="pk-keeper" id="qzKeeper">🧤</div>
-      <div class="pen-spot"></div>
-      <div class="pk-ball" id="qzBall">⚽</div>
-      <div class="pk-shout" id="qzShout"></div>
-    </div>
-    <div class="pk-taker" id="qzTaker"></div>
-    <div class="panel">
-      <div class="q-prompt">
-        <div class="cue">Aim your shot — what is the meaning of…</div>
-        <div class="big" id="qzWord"></div>
-        <button class="speak-btn small" id="qzPlay" style="margin:8px auto 0">🔊 Hear it</button>
+  <!-- =================== ROUND RESULT =================== -->
+  <section id="roundend" class="screen">
+    <div class="panel result">
+      <div class="emoji" id="reEmoji">✅</div>
+      <h3 id="reTitle">Through!</h3>
+      <div class="matchscore" id="reScore"></div>
+      <p id="reMsg"></p>
+      <div class="action-row">
+        <button class="btn btn-go" id="reNext">Next round →</button>
       </div>
-      <div class="opts" id="qzOpts"></div>
-      <div class="feedback" id="qzFeedback"></div>
     </div>
   </section>
 
